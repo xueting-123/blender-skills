@@ -45,9 +45,17 @@ def bbox_clearance(a: dict[str, list[float]], b: dict[str, list[float]]) -> list
 
 
 def bbox_minimum_translation(a: dict[str, list[float]], b: dict[str, list[float]]) -> list[float]:
-    overlaps = bbox_overlap(a, b)
-    axis = min(range(3), key=lambda index: abs(overlaps[index]))
-    direction = 1.0 if a["center"][axis] <= b["center"][axis] else -1.0
+    """Move b to the nearest touching position, leaving disjoint boxes alone."""
     vector = [0.0, 0.0, 0.0]
-    vector[axis] = overlaps[axis] * direction
+    if not bbox_intersects(a, b):
+        return vector
+
+    # Intersection width underestimates the travel when one interval contains the other.
+    shifts = []
+    for index in range(3):
+        positive = a["max"][index] - b["min"][index]
+        negative = a["min"][index] - b["max"][index]
+        shifts.append(min(positive, negative, key=abs))
+    axis = min(range(3), key=lambda index: abs(shifts[index]))
+    vector[axis] = shifts[axis]
     return vector
